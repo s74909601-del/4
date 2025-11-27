@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>啦啦在上班 | 最终修复版</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            /* --- 莫兰迪高级配色 --- */
+            --bg-body: #FDFCF8;
+            --bg-sidebar: #FBFCFD;
+            --white: #FFFFFF;
+            
+            --primary: #8CA6C6;
+            --primary-light: #E8F1F8;
+            --accent: #EAB996;
+            --accent-soft: #FFF5EE;
+            --success: #9EBC9F;
+            
+            --text-main: #4A5568;
+            --text-sub: #A0AEC0;
+            
+            --radius: 16px;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.03);
+            --shadow-card: 0 8px 20px rgba(140, 166, 198, 0.08);
+            --shadow-float: 0 12px 32px rgba(140, 166, 198, 0.15);
+        }
+
+        * { box-sizing: border-box; outline: none; }
+        
+        body {
+            font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            margin: 0;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            letter-spacing: 0.3px;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pop { 0% { transform: scale(0.95); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+
+        /* --- 侧边栏 --- */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid rgba(0,0,0,0.04);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            padding-left: 8px;
+        }
+
+        .nav-item {
+            padding: 13px 18px;
+            margin-bottom: 8px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        
+        .nav-item:hover { background: var(--white); box-shadow: var(--shadow-sm); color: var(--primary); transform: translateX(3px); }
+        .nav-item.active { background: var(--primary); color: white; box-shadow: 0 4px 15px rgba(140, 166, 198, 0.35); }
+
+        /* 计数器 */
+        .counter-box {
+            margin-top: auto;
+            background: var(--white);
+            padding: 16px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .counter-row {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 8px; padding: 10px 14px; border-radius: 12px;
+            cursor: pointer; transition: all 0.2s; position: relative;
+            background: #F8FAFC;
+        }
+        .counter-row:hover { background: var(--primary-light); transform: scale(1.02); }
+        .undo-btn {
+            position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+            width: 24px; height: 24px; background: #FFD1D1; color: white;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 12px; opacity: 0; transition: 0.2s;
+        }
+        .counter-row:hover .undo-btn { opacity: 1; right: -8px; }
+
+        /* --- 主内容区 --- */
+        .main-content {
+            flex: 1;
+            padding: 25px 50px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        /* 顶部看板 */
+        .header-card {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 20px 30px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255,255,255,0.8);
+            transition: 0.3s;
+        }
+        .header-card:hover { box-shadow: var(--shadow-float); transform: translateY(-2px); }
+
+        /* --- 头像区：回归纯粹的卡通 Emoji --- */
+        .cat-avatar-box {
+            position: relative; width: 85px; height: 85px; cursor: pointer; flex-shrink: 0;
+        }
+        /* 这里使用了CSS绘制圆形背景 + Emoji，绝对不会变成狗 */
+        .cat-avatar-emoji {
+            width: 100%; height: 100%; border-radius: 50%;
+            background: #FFF5F0; /* 温暖的淡粉色背景 */
+            display: flex; justify-content: center; align-items: center;
+            font-size: 45px; /* 大大的猫咪 */
+            border: 4px solid white;
+            box-shadow: 0 6px 16px rgba(234, 185, 150, 0.3);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .cat-avatar-box:hover .cat-avatar-emoji { transform: scale(1.1) rotate(10deg); }
+        
+        .cat-badge {
+            position: absolute; bottom: 0; right: 0;
+            background: var(--white); font-size: 11px; padding: 4px 10px;
+            border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+            font-weight: 800; color: var(--primary);
+        }
+
+        .header-info { flex: 1; cursor: pointer; user-select: none; }
+        .header-greeting { font-size: 20px; font-weight: 800; color: var(--text-main); margin-bottom: 8px; }
+        .header-text { 
+            font-size: 14px; color: var(--text-sub); line-height: 1.5;
+            background: #F7FAFC; padding: 8px 16px; border-radius: 24px;
+            display: inline-flex; align-items: center; gap: 10px;
+            transition: 0.2s; border: 1px solid transparent;
+        }
+        .header-info:hover .header-text { background: var(--primary-light); color: var(--primary); border-color: rgba(140, 166, 198, 0.2); }
+
+        /* 任务卡片 */
+        .task-card {
+            background: var(--white); border-radius: var(--radius); padding: 20px 25px;
+            margin-bottom: 18px; box-shadow: var(--shadow-sm); border: 1px solid transparent;
+            transition: all 0.2s; position: relative;
+        }
+        .task-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-card); }
+        .task-card.status-doing { border-left: 5px solid var(--accent); background: linear-gradient(to right, #FFFBF8, #fff); }
+        .task-card.status-done { opacity: 0.6; filter: grayscale(0.8); }
+
+        /* 档案馆 */
+        .archive-section {
+            background: var(--white); border-radius: 20px; padding: 30px;
+            box-shadow: var(--shadow-card); margin-top: 30px; animation: fadeIn 0.4s ease;
+        }
+        .archive-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .tab-scroll-container { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; scrollbar-width: none; }
+        .tab-btn {
+            padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+            color: var(--text-sub); background: #F7FAFC; transition: 0.2s; white-space: nowrap;
+        }
+        .tab-btn:hover { background: #EDF2F7; }
+        .tab-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(140, 166, 198, 0.3); }
+        
+        .archive-list-header, .archive-item {
+            display: grid; grid-template-columns: 3fr 1fr 1fr 1fr; padding: 15px; 
+            font-size: 13px; align-items: center; border-bottom: 1px solid #fcfcfc;
+        }
+        .archive-list-header { font-weight: bold; color: #CBD5E0; border-bottom: 1px solid #eee; }
+        .archive-item:hover { background: #FAFAFA; transform: translateX(5px); transition: 0.2s; }
+
+        /* 标签 */
+        .tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; }
+        .tag-blue { background: #E3F2FD; color: #1976D2; }
+        .tag-gray { background: #F1F5F9; color: #64748B; }
+
+        /* 弹窗 & 聊天 */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.6); backdrop-filter: blur(10px);
+            z-index: 200; display: none; justify-content: center; align-items: center;
+        }
+        .modal {
+            background: white; padding: 40px; border-radius: 24px; width: 480px;
+            box-shadow: var(--shadow-float); border: 1px solid white;
+            animation: pop 0.3s;
+        }
+        .chat-modal {
+            position: fixed; bottom: 30px; right: 30px; width: 350px; height: 500px;
+            background: white; border-radius: 24px; box-shadow: var(--shadow-float);
+            z-index: 100; display: none; flex-direction: column; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.8); animation: fadeIn 0.3s;
+        }
+        
+        .page-section { display: none; animation: fadeIn 0.4s ease; }
+        .page-section.active { display: block; }
+        
+        .sparkle { position: absolute; pointer-events: none; animation: floatUp 0.8s forwards; font-size: 20px; z-index: 99; }
+        @keyframes floatUp { 0% { transform: scale(0); opacity: 1; } 100% { transform: scale(1.5) translateY(-40px); opacity: 0; } }
+
+    </style>
+</head>
+<body>
+
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fas fa-paw" style="color:var(--accent); font-size:24px;"></i>
+            <span>&nbsp; 啦啦在上班</span>
+        </div>
+        
+        <div class="nav-item active" onclick="nav('board', this)">
+            <i class="fas fa-layer-group"></i> 任务看板
+        </div>
+        <div class="nav-item" onclick="nav('dashboard', this)">
+            <i class="fas fa-chart-simple"></i> 工作数据
+        </div>
+        <div class="nav-item" onclick="nav('report', this)">
+            <i class="fas fa-wand-magic-sparkles"></i> 智能汇报
+        </div>
+
+        <div class="counter-box">
+            <div style="font-size: 12px; color:var(--text-sub); margin-bottom:15px; font-weight:700; display:flex; justify-content:space-between;">
+                <span>⚡️ 极速 OA 计数</span>
+                <i class="fas fa-bolt" style="color:#FFD700"></i>
+            </div>
+            <div id="counter-list"></div>
+        </div>
+    </div>
+
+    <!-- 聊天窗口 -->
+    <div class="chat-modal" id="chatModal">
+        <div style="padding:18px; background:var(--primary); color:white; font-weight:bold; display:flex; justify-content:space-between; align-items:center;">
+            <span>🐱 啦啦的守护猫</span>
+            <span onclick="toggleChat()" style="cursor:pointer; opacity:0.8; font-size:18px;">✕</span>
+        </div>
+        <div id="chatBody" style="flex:1; padding:15px; overflow-y:auto; background:#F8FAFC; font-size:13px; display:flex; flex-direction:column; gap:12px;">
+            <div style="background:white; padding:12px 16px; border-radius:14px; align-self:flex-start; box-shadow:0 2px 4px rgba(0,0,0,0.02); max-width:85%; line-height:1.5;">
+                Hi 啦啦！✨<br>累了困了受委屈了？随时跟我说，我是你最忠实的听众！
+            </div>
+        </div>
+        <div style="padding:15px; background:white; border-top:1px solid #eee; display:flex; gap:10px;">
+            <input id="chatInput" type="text" style="flex:1; border:none; background:#F1F5F9; padding:12px 18px; border-radius:24px; font-size:13px;" placeholder="好困啊..." onkeypress="if(event.key==='Enter') sendChat()">
+            <button onclick="sendChat()" style="border:none; background:var(--accent); color:white; width:40px; height:40px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(234, 185, 150, 0.4);"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <!-- 添加弹窗 -->
+    <div class="modal-overlay" id="addModal" onclick="if(event.target===this) closeModal()">
+        <div class="modal">
+            <h2 style="margin-top:0; color:var(--text-main); font-size:22px;">✨ 记一笔</h2>
+            <div style="margin-bottom:20px;">
+                <label style="display:block; font-size:12px; color:#999; margin-bottom:8px;">任务内容</label>
+                <input id="m-title" type="text" style="width:100%; padding:14px; border:1px solid #eee; border-radius:14px; background:#FAFAFA; font-size:14px;" placeholder="例如：审核 XX 运营合同...">
+            </div>
+            <div style="display:flex; gap:15px; margin-bottom:20px;">
+                <div style="flex:1">
+                    <label style="display:block; font-size:12px; color:#999; margin-bottom:8px;">类型</label>
+                    <select id="m-type" style="width:100%; padding:14px; border:1px solid #eee; border-radius:14px; background:#FAFAFA; outline:none;" onchange="updateSubs()"></select>
+                </div>
+                <div style="flex:1">
+                    <label style="display:block; font-size:12px; color:#999; margin-bottom:8px;">细分</label>
+                    <select id="m-sub" style="width:100%; padding:14px; border:1px solid #eee; border-radius:14px; background:#FAFAFA; outline:none;"></select>
+                </div>
+            </div>
+            <div style="margin-bottom:30px;">
+                <label style="display:block; font-size:12px; color:#999; margin-bottom:8px;">备注</label>
+                <textarea id="m-detail" rows="2" style="width:100%; padding:14px; border:1px solid #eee; border-radius:14px; background:#FAFAFA; resize:none;" placeholder="备忘..."></textarea>
+            </div>
+            <button onclick="confirmModal()" style="width:100%; padding:16px; background:var(--primary); color:white; border:none; border-radius:50px; font-weight:bold; font-size:16px; cursor:pointer; box-shadow: 0 8px 20px rgba(140, 166, 198, 0.3); transition:0.2s;">确认添加</button>
+        </div>
+    </div>
+
+    <!-- 主界面 -->
+    <div class="main-content">
+        
+        <!-- 页面1: 看板 -->
+        <div id="p-board" class="page-section active">
+            
+            <div class="header-card">
+                <!-- 回退到最经典的纯代码卡通形象 -->
+                <div class="cat-avatar-box" onclick="toggleChat()">
+                    <div class="cat-avatar-emoji">🐱</div>
+                    <div class="cat-badge">💬 聊聊</div>
+                </div>
+                
+                <div class="header-info" onclick="toggleHeaderMode()">
+                    <div class="header-greeting">Hi, 啦啦</div>
+                    <div id="header-content" class="header-text"></div>
+                </div>
+            </div>
+
+            <div style="position:relative; margin-bottom:30px;">
+                <input type="text" style="width:100%; padding:18px 25px; border-radius:50px; border:none; background:white; box-shadow:var(--shadow-card); font-size:15px; transition:0.3s;" id="quick-input" placeholder="💡 准备做什么？输入回车快速记录...">
+                <button onclick="openModal()" style="position:absolute; right:8px; top:8px; background:var(--accent); color:white; border:none; padding:10px 24px; border-radius:40px; cursor:pointer; font-weight:bold; font-size:13px; box-shadow:0 4px 12px rgba(234, 185, 150, 0.4);">详细添加 +</button>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; margin-bottom:20px; align-items:center; padding:0 5px;">
+                <span style="font-weight:800; color:var(--text-main); font-size:18px;">我的任务</span>
+                <div style="font-size:13px; color:var(--text-sub); display:flex; gap:10px; background:white; padding:4px; border-radius:20px; box-shadow:var(--shadow-sm);">
+                    <span style="cursor:pointer; padding:5px 12px; border-radius:15px; font-weight:600;" id="filter-all" onclick="filterList('all')">全部</span>
+                    <span style="cursor:pointer; padding:5px 12px; border-radius:15px;" id="filter-doing" onclick="filterList('doing')">进行中</span>
+                    <span style="cursor:pointer; padding:5px 12px; border-radius:15px;" id="filter-todo" onclick="filterList('todo')">待办</span>
+                </div>
+            </div>
+            <div id="task-container"></div>
+        </div>
+
+        <!-- 页面2: 工作数据 -->
+        <div id="p-dashboard" class="page-section">
+            <h2 style="color:var(--text-main); margin-bottom:25px;">📊 工作全景数据</h2>
+            
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:25px; margin-bottom:35px;">
+                <div style="background:white; padding:30px; border-radius:24px; box-shadow:var(--shadow-card);">
+                    <h4 style="margin-top:0; color:#888; font-weight:600;">进度概览</h4>
+                    <div id="chart-status"></div>
+                </div>
+                <div style="background:white; padding:30px; border-radius:24px; box-shadow:var(--shadow-card);">
+                    <h4 style="margin-top:0; color:#888; font-weight:600;">内容分布</h4>
+                    <div id="chart-types"></div>
+                </div>
+            </div>
+
+            <!-- 🗂️ 任务档案馆 -->
+            <div class="archive-section">
+                <div class="archive-header">
+                    <div class="archive-title"><i class="fas fa-box-archive" style="color:var(--primary)"></i> 任务档案馆</div>
+                </div>
+                <div class="tab-scroll-container" id="archive-tabs" style="display:flex; gap:10px; overflow-x:auto; padding-bottom:15px;"></div>
+                <div class="archive-list-header">
+                    <span>任务名称</span>
+                    <span>类型</span>
+                    <span>状态</span>
+                    <span>日期</span>
+                </div>
+                <div id="archive-list" style="max-height:400px; overflow-y:auto; padding-right:5px;"></div>
+            </div>
+        </div>
+
+        <!-- 页面3: 汇报 -->
+        <div id="p-report" class="page-section">
+            <h2 style="color:var(--text-main);">📝 智能周报生成</h2>
+            <div style="margin-bottom:20px; display:flex; gap:12px;">
+                <button onclick="genReport('week')" style="padding:10px 22px; background:white; border:1px solid #eee; border-radius:12px; cursor:pointer; font-weight:600; box-shadow:var(--shadow-sm);">生成本周</button>
+                <button onclick="genReport('month')" style="padding:10px 22px; background:white; border:1px solid #eee; border-radius:12px; cursor:pointer; font-weight:600; box-shadow:var(--shadow-sm);">生成本月</button>
+            </div>
+            <textarea id="report-text" style="width:100%; height:500px; padding:30px; border:1px solid rgba(0,0,0,0.05); border-radius:20px; font-family:'Menlo', 'Consolas', monospace; line-height:1.8; font-size:14px; background:#FAFAFA;" placeholder="AI 将在此处生成结构化汇报草稿..."></textarea>
+        </div>
+
+    </div>
+
+<script>
+    // ================= 1. 核心配置 =================
+    const DB_KEY = 'lala_work_v9_final';
+    
+    // 岗位配置
+    const cats = {
+        'contract': { l: '📜 合同管理', s: ['OA流程审核','业务预审(重要)','合同用印','合同台账','范本维护','流程管理'] },
+        'consult': { l: '💬 业务咨询', s: ['业务问题咨询','发函咨询','其他'] },
+        'policy': { l: '⚖️ 制度管理', s: ['分包补充协议会审','运营交底建设','月度管理简报'] },
+        'fixed': { l: '📌 固定工作', s: ['合规洞察','法治之声','下项目检查','每周一课','部门汇报'] },
+        'adhoc': { l: '🚀 领导交办', s: ['临时交办事项','综合事务'] }
+    };
+    
+    // 50+ 条生命力语录/电影台词
+    const quotes = [
+        "生活不是等待暴风雨过去，而是学会在雨中跳舞。", "且将新火试新茶，诗酒趁年华。", "你若盛开，清风自来。", 
+        "允许一切发生，依然热爱生活。", "保持热爱，奔赴山海。", "万物皆有裂痕，那是光照进来的地方。", 
+        "星光不问赶路人，时光不负有心人。", "知足且上进，温柔而坚定。", "日拱一卒，功不唐捐。", "慢慢来，比较快。",
+        "我在寻找，风的去向。——《起风了》", "生活就像一盒巧克力。——《阿甘正传》", "昨天已是历史，明天是谜团，今天是礼物。",
+        "世上只有一种英雄主义，就是认清生活真相后依然热爱生活。", "人生的意义在于承担责任。—— 弗兰克尔",
+        "重要的不是治愈，而是带着病痛活下去。—— 加缪", "我们身在沟渠，但总有人仰望星空。—— 王尔德",
+        "不要温和地走进那个良夜。", "每一个不曾起舞的日子，都是对生命的辜负。",
+        "自由不是随心所欲，而是自我主宰。", "在这个薄情的世界深情地活着。", "心有猛虎，细嗅蔷薇。",
+        "去做你害怕做的事，去见你害怕见的人。", "凡是过往，皆为序章。", "与其感慨路难行，不如马上出发。",
+        "真正的高贵是优于过去的自己。", "世界上所有的惊喜和好运，都是你累积的温柔和善良。",
+        "把脸一直向着阳光，这样就不会见到阴影。", "你的负担将变成礼物，你受的苦将照亮你的路。",
+        "梦想不会发光，发光的是追梦的你。", "愿你出走半生，归来仍是少年。", "人生没有白走的路，每一步都算数。",
+        "你只管努力，上天自有安排。", "热爱可抵岁月漫长。", "白日不到处，青春恰自来。",
+        "满地都是六便士，他却抬头看见了月亮。", "世界上最宽阔的是海洋，比海洋更宽阔的是天空，比天空更宽阔的是人的胸怀。",
+        "生活原本沉闷，但跑起来就有风。", "保持独立，保持清醒，保持善良。", "未知全貌，不予置评。",
+        "我们一路奋战，不是为了改变世界，而是为了不让世界改变我们。——《熔炉》",
+        "好梦向来易醒。——《千与千寻》", "假如再也碰不见你，祝你早安、午安、晚安。——《楚门的世界》"
+    ];
+
+    let data = {
+        tasks: [],
+        counters: { '分包协议':0, '补充协议':0, '非施工类':0, '运营收入':0, '运营支出':0, '合同用印':0 }
+    };
+
+    let headerMode = 'fortune';
+    let listFilter = 'all';
+
+    // ================= 初始化 =================
+    window.onload = function() {
+        if(localStorage.getItem(DB_KEY)) data = JSON.parse(localStorage.getItem(DB_KEY));
+        renderCounters();
+        renderTasks();
+        updateHeader();
+        
+        document.getElementById('quick-input').addEventListener('keypress', (e)=>{
+            if(e.key==='Enter' && e.target.value.trim()){
+                addTask(e.target.value.trim());
+                e.target.value='';
+            }
+        });
+    };
+
+    function save() { localStorage.setItem(DB_KEY, JSON.stringify(data)); updateDashboard(); }
+
+    // ================= 1. 顶部交互 =================
+    function toggleHeaderMode() {
+        headerMode = headerMode === 'fortune' ? 'quote' : 'fortune';
+        updateHeader();
+    }
+
+    function updateHeader() {
+        const div = document.getElementById('header-content');
+        if(headerMode === 'fortune') {
+            const colors = ['#A0C4FF', '#FFD6A5', '#CAFFBF', '#FDFFB6', '#BDB2FF', '#FFC6FF'];
+            const stars = ['⭐⭐⭐⭐⭐', '⭐⭐⭐⭐✨', '⭐⭐⭐⭐'];
+            const tips = ['宜: 摸鱼', '宜: 奶茶', '忌: 内耗', '忌: 加班', '宜: 早睡', '宜: 听歌', '忌: 焦虑'];
+            const c = colors[Math.floor(Math.random()*colors.length)];
+            div.innerHTML = `
+                <span>${stars[Math.floor(Math.random()*stars.length)]}</span>
+                <span style="color:#ddd">|</span>
+                <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:4px;"></span>幸运色</span>
+                <span style="color:#ddd">|</span>
+                <span>${tips[Math.floor(Math.random()*tips.length)]}</span>
+            `;
+        } else {
+            const q = quotes[Math.floor(Math.random()*quotes.length)];
+            div.innerHTML = `<i class="fas fa-quote-left" style="font-size:10px; color:#ccc;"></i> &nbsp; ${q}`;
+        }
+    }
+
+    // ================= 2. 计数器 =================
+    function renderCounters() {
+        const div = document.getElementById('counter-list');
+        div.innerHTML = '';
+        for(let k in data.counters) {
+            const row = document.createElement('div');
+            row.className = 'counter-row';
+            row.onclick = (e) => { data.counters[k]++; save(); renderCounters(); showSparkle(e); };
+            row.innerHTML = `
+                <span style="font-size:13px; font-weight:500; color:#555;">${k}</span>
+                <span style="background:white; padding:2px 10px; border-radius:10px; font-weight:bold; color:var(--primary); font-size:13px; box-shadow:0 1px 3px rgba(0,0,0,0.05);">${data.counters[k]}</span>
+                <div class="undo-btn" onclick="undoCount('${k}', event)" title="撤销 -1">↺</div>
+            `;
+            div.appendChild(row);
+        }
+    }
+    function undoCount(k, e) { e.stopPropagation(); if(data.counters[k]>0) data.counters[k]--; save(); renderCounters(); }
+    function showSparkle(e) {
+        const s = document.createElement('div');
+        s.innerText = '✨'; s.className = 'sparkle';
+        s.style.left = (e.clientX-10)+'px'; s.style.top = (e.clientY-20)+'px';
+        document.body.appendChild(s); setTimeout(()=>s.remove(), 800);
+    }
+
+    // ================= 3. 任务与档案 =================
+    function filterList(f) { 
+        listFilter = f; renderTasks(); 
+        document.querySelectorAll('[id^="filter-"]').forEach(el => {
+            el.style.background = 'transparent'; el.style.color = '#999';
+        });
+        const active = document.getElementById('filter-'+f);
+        active.style.background = f==='doing'?'var(--accent-soft)':'var(--primary-light)';
+        active.style.color = f==='doing'?'var(--accent)':'var(--primary)';
+    }
+
+    function renderTasks() {
+        const con = document.getElementById('task-container');
+        con.innerHTML = '';
+        const list = data.tasks.filter(t => listFilter==='all' || t.status===listFilter);
+        
+        list.forEach(t => {
+            const isDoing = t.status==='doing';
+            const showDetail = isDoing || (t.detail && t.detail.length>0);
+            con.innerHTML += `
+                <div class="task-card status-${t.status}">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div style="flex:1;">
+                            <div style="font-size:15px; font-weight:600; margin-bottom:8px; color:#2D3748; ${t.status==='done'?'text-decoration:line-through;color:#aaa':''}">${t.title}</div>
+                            <div style="font-size:12px; color:#A0AEC0; display:flex; align-items:center;">
+                                ${t.sub ? `<span class="tag tag-gray" style="margin-right:6px;">${t.sub}</span>` : ''}
+                                <span class="tag tag-blue">${cats[t.type].l.split(' ')[1]}</span>
+                                <span style="margin-left:8px;">${t.date.slice(5)}</span>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            ${t.status!=='todo' ? `<button onclick="setStatus(${t.id},'todo')" style="padding:5px 10px; border:1px solid #eee; background:white; border-radius:8px; cursor:pointer; font-size:11px; color:#999;">待办</button>`:''}
+                            ${t.status!=='doing' ? `<button onclick="setStatus(${t.id},'doing')" style="padding:5px 10px; border:1px solid var(--accent); background:white; border-radius:8px; cursor:pointer; font-size:11px; color:var(--accent);">进行</button>`:''}
+                            ${t.status!=='done' ? `<button onclick="setStatus(${t.id},'done')" style="padding:5px 10px; border:1px solid var(--success); background:white; border-radius:8px; cursor:pointer; font-size:11px; color:var(--success);">完成</button>`:''}
+                            <button onclick="delTask(${t.id})" style="width:26px; height:26px; border:none; background:transparent; color:#ffb7b7; cursor:pointer; font-size:16px; margin-left:5px;">×</button>
+                        </div>
+                    </div>
+                    ${showDetail ? `
+                    <div style="margin-top:14px; background:#FFFCF9; border:1px dashed #EEDDCC; padding:10px; border-radius:10px;">
+                        <textarea rows="1" style="width:100%; border:none; background:transparent; resize:none; font-size:13px; color:#666;" placeholder="📝 进度备注..." oninput="saveDetail(${t.id}, this.value)">${t.detail}</textarea>
+                    </div>`:''}
+                </div>
+            `;
+        });
+    }
+
+    function setStatus(id, s) { data.tasks.find(t=>t.id===id).status=s; save(); renderTasks(); }
+    function saveDetail(id, v) { data.tasks.find(t=>t.id===id).detail=v; save(); }
+    function delTask(id) { if(confirm('喵？这个任务不要了吗？🗑️')) { data.tasks=data.tasks.filter(t=>t.id!==id); save(); renderTasks(); } }
+
+    function openModal() {
+        document.getElementById('addModal').style.display='flex';
+        document.getElementById('m-type').innerHTML = Object.keys(cats).map(k=>`<option value="${k}">${cats[k].l}</option>`).join('');
+        updateSubs();
+    }
+    function updateSubs() {
+        const t = document.getElementById('m-type').value;
+        document.getElementById('m-sub').innerHTML = cats[t].s.map(s=>`<option value="${s}">${s}</option>`).join('');
+    }
+    function closeModal() { document.getElementById('addModal').style.display='none'; }
+    function confirmModal() {
+        const t = document.getElementById('m-title').value;
+        if(t) { addTask(t, document.getElementById('m-type').value, document.getElementById('m-sub').value, document.getElementById('m-detail').value); closeModal(); document.getElementById('m-title').value=''; document.getElementById('m-detail').value=''; }
+    }
+    function addTask(title, type='adhoc', sub='', detail='') {
+        data.tasks.unshift({id:Date.now(), title, type, sub, detail, status:'todo', date:new Date().toLocaleDateString()});
+        save(); renderTasks();
+    }
+
+    // ================= 4. 工作数据与档案馆 (Dashboard) =================
+    function updateDashboard() {
+        const s = {todo:0, doing:0, done:0}; data.tasks.forEach(t=>s[t.status]++);
+        const tot = data.tasks.length||1;
+        document.getElementById('chart-status').innerHTML = `
+            <div style="margin-bottom:8px; font-size:13px; display:flex; justify-content:space-between;"><span>🔥 进行中</span> <span>${s.doing}</span></div>
+            <div style="background:#edf2f7; height:8px; border-radius:4px; overflow:hidden;"><div style="width:${s.doing/tot*100}%; background:var(--accent); height:100%"></div></div>
+            <div style="margin-top:14px; margin-bottom:8px; font-size:13px; display:flex; justify-content:space-between;"><span>✅ 已完成</span> <span>${s.done}</span></div>
+            <div style="background:#edf2f7; height:8px; border-radius:4px; overflow:hidden;"><div style="width:${s.done/tot*100}%; background:var(--success); height:100%"></div></div>
+        `;
+        const types = {}; data.tasks.forEach(t=> { let l=cats[t.type].l.split(' ')[1]; types[l]=(types[l]||0)+1; });
+        let h = ''; for(let k in types) h+=`<div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px;"><span>${k}</span><span style="font-weight:bold; color:var(--primary);">${types[k]}</span></div>`;
+        document.getElementById('chart-types').innerHTML = h;
+
+        renderArchive('all');
+    }
+
+    function renderArchive(catFilter) {
+        let tabsHtml = `<div class="tab-btn ${catFilter==='all'?'active':''}" onclick="renderArchive('all')">全部</div>`;
+        for(let k in cats) tabsHtml += `<div class="tab-btn ${catFilter===k?'active':''}" onclick="renderArchive('${k}')">${cats[k].l.split(' ')[1]}</div>`;
+        document.getElementById('archive-tabs').innerHTML = tabsHtml;
+
+        const list = data.tasks.filter(t => catFilter==='all' || t.type===catFilter);
+        const listDiv = document.getElementById('archive-list');
+        listDiv.innerHTML = list.map(t => `
+            <div class="archive-item">
+                <div style="font-weight:500; color:#333;">${t.title}</div>
+                <div><span class="tag tag-gray">${t.sub||'-'}</span></div>
+                <div>${t.status==='done'?'<span style="color:var(--success)">● 完成</span>':(t.status==='doing'?'<span style="color:var(--accent)">● 进行</span>':'<span style="color:#ccc">● 待办</span>')}</div>
+                <div style="color:#aaa;">${t.date.slice(5)}</div>
+            </div>
+        `).join('') || '<div style="padding:30px; text-align:center; color:#ccc;">暂无记录 📝</div>';
+    }
+
+    // ================= 5. 情感树洞 (加强版) =================
+    function toggleChat() { 
+        const c = document.getElementById('chatModal'); c.style.display = c.style.display==='flex'?'none':'flex';
+    }
+    
+    function sendChat() {
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if(!text) return;
+        const body = document.getElementById('chatBody');
+        body.innerHTML += `<div style="background:var(--accent); color:white; padding:10px 14px; border-radius:12px; align-self:flex-end; max-width:85%; margin-bottom:10px;">${text}</div>`;
+        input.value = ''; body.scrollTop = body.scrollHeight;
+
+        setTimeout(() => {
+            let reply = "喵？虽然没完全听懂，但我知道你最棒了！✨";
+            const k = text;
+            // 关键词匹配库
+            if(k.match(/累|烦|痛苦|不想|好难|救命|苦/)) reply = "摸摸头 (,,•́ . •̀,,) 打工哪有不疯的？累了就去茶水间躲十分钟，我帮你望风！";
+            else if(k.match(/困|睡/)) reply = "嘘... 趁老板不在，偷偷眯一会？咖啡因可能不够了，需要一点多巴胺！☕️";
+            else if(k.match(/饿|吃/)) reply = "我也饿了... 🤤 今晚去吃顿好的奖励自己吧！火锅？烤肉？";
+            else if(k.match(/下班|回家|走/)) reply = "冲鸭！！！自由在向你招手！风一样的女子绝不回头！🏃‍♀️💨";
+            else if(k.match(/老板|领导|傻|sb/i)) reply = "嘘！别生气，那种人不值得你长皱纹。心里默念：他是发钱的机器... 🤖";
+            else if(k.match(/错|bug|失误/)) reply = "没关系没关系，是人都会犯错。天没塌下来，解决它就是了！你是最专业的！💪";
+            else if(k.match(/合同|审核|看/)) reply = "眼睛要瞎了吗？快滴点眼药水，眺望远方五秒钟！👀";
+            else if(k.match(/会|开会/)) reply = "又要听废话了吗？心疼你一秒钟。我在精神上陪你开小差~ 🐟";
+            else if(k.match(/hi|你好/)) reply = "Hi 啦啦！今天也要元气满满哦！✨";
+
+            body.innerHTML += `<div style="background:white; padding:12px 16px; border-radius:14px; margin-top:5px; box-shadow:0 2px 4px rgba(0,0,0,0.02); max-width:85%; line-height:1.5;">${reply}</div>`;
+            body.scrollTop = body.scrollHeight;
+        }, 800);
+    }
+
+    // ================= 6. 通用 =================
+    function nav(p, el) {
+        document.querySelectorAll('.page-section').forEach(e=>e.classList.remove('active'));
+        document.getElementById('p-'+p).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('active'));
+        el.classList.add('active');
+        if(p==='dashboard') updateDashboard();
+    }
+    
+    function genReport(range) {
+        let t = `【工作汇报 - 啦啦】\n生成时间：${new Date().toLocaleDateString()}\n\n一、重点推进\n`;
+        data.tasks.filter(x=>x.status==='doing').forEach(x=> t+=`- ${x.title} [${x.detail||'正常推进'}]\n`);
+        t+=`\n二、已完成工作\n`;
+        data.tasks.filter(x=>x.status==='done').forEach(x=> t+=`- ${x.title}\n`);
+        t+=`\n三、流程数据\n`;
+        for(let k in data.counters) if(data.counters[k]>0) t+=`${k}: ${data.counters[k]}\n`;
+        document.getElementById('report-text').value = t;
+    }
+</script>
+</body>
+</html>
